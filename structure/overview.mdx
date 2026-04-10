@@ -1,0 +1,158 @@
+---
+title: "Project structure and directory layout"
+description: "A complete guide to the Proyecto DAW Frontend directory structure — where to find components, pages, assets, configuration files, and API integration code."
+---
+
+Understanding the directory layout before you write a single line of code saves time and prevents the structural inconsistencies that accumulate in larger projects. This page walks you through every folder and file in the Proyecto DAW Frontend repository so you know exactly where things live and why they are placed there.
+
+## Directory tree
+
+The project follows the standard layout that Vite scaffolds for React and Vue applications, extended with dedicated directories for routing, API services, and state management.
+
+```text
+Proyecto_DAW_CFGS_Frontend/
+├── public/
+│   └── favicon.ico
+├── src/
+│   ├── assets/
+│   ├── components/
+│   │   ├── common/
+│   │   └── layout/
+│   ├── pages/
+│   ├── router/
+│   │   └── index.js
+│   ├── services/
+│   │   └── api.js
+│   ├── store/
+│   ├── App.jsx          (or App.vue)
+│   └── main.jsx         (or main.js)
+├── .env.example
+├── index.html
+├── package.json
+└── vite.config.js
+```
+
+## Top-level files and folders
+
+The table below describes every entry at the project root and directly inside `src/`.
+
+| Path | Purpose |
+|---|---|
+| `public/` | Static assets served at the root URL with no processing. The browser requests these files directly — do not import them from JavaScript. |
+| `src/` | All application source code. Vite bundles everything inside this directory. |
+| `index.html` | The single HTML document that the browser loads. Vite injects the compiled JavaScript bundle here at build time. |
+| `vite.config.js` | Vite configuration: dev server port, build output directory, path aliases, and plugins. |
+| `package.json` | Dependency manifest and npm scripts (`dev`, `build`, `preview`, `lint`). |
+| `.env.example` | Template for environment variables. Copy this to `.env` and fill in your values before running the app. Never commit your real `.env` file. |
+
+## Source directories explained
+
+<AccordionGroup>
+  <Accordion title="src/assets/" icon="image">
+    Holds static files that are **imported** by your JavaScript or CSS — images, fonts, SVG icons, and global stylesheets. Unlike `public/`, files in `assets/` are processed by Vite: they get content-hashed filenames and can be tree-shaken if unused.
+
+    ```text
+    src/assets/
+    ├── logo.svg
+    ├── styles/
+    │   └── global.css
+    └── images/
+        └── hero.png
+    ```
+  </Accordion>
+
+  <Accordion title="src/components/" icon="puzzle-piece">
+    The component library for the application. Components are split into two subdirectories:
+
+    - **`common/`** — small, generic UI elements (Button, Input, Modal, Card) that are reused across multiple pages and features.
+    - **`layout/`** — structural components (Header, Footer, Sidebar, Navigation) that define the page shell.
+
+    See the [components guide](/structure/components) for naming conventions, file structure, and examples.
+  </Accordion>
+
+  <Accordion title="src/pages/" icon="file">
+    One file per route. Each page component is a top-level view that the router renders when the user navigates to a matching URL. Pages assemble components from `src/components/` and fetch data through `src/services/`.
+
+    ```text
+    src/pages/
+    ├── Home.jsx
+    ├── About.jsx
+    ├── Detail.jsx
+    └── NotFound.jsx
+    ```
+  </Accordion>
+
+  <Accordion title="src/router/" icon="route">
+    Contains `index.js`, which defines the complete route configuration for the application. The router maps URL paths to page components and handles navigation guards for protected routes.
+
+    See the [routing guide](/structure/routing) for the full router configuration and examples.
+  </Accordion>
+
+  <Accordion title="src/services/" icon="plug">
+    API integration code lives here, isolated from UI components. `api.js` creates and configures an Axios instance and exports functions for each endpoint the frontend calls. Keeping network logic in `services/` means components never call `fetch` or `axios` directly — they call a named function, which makes mocking in tests straightforward.
+
+    ```text
+    src/services/
+    └── api.js          # Axios instance and endpoint functions
+    ```
+  </Accordion>
+
+  <Accordion title="src/store/" icon="database">
+    Global client-side state, managed with React Context, Zustand, or Pinia (Vue). Use the store for state that multiple unrelated components need to read or update — authentication status, the logged-in user object, or a shopping cart. Prefer local component state for everything else.
+
+    ```text
+    src/store/
+    ├── authStore.js
+    └── cartStore.js
+    ```
+  </Accordion>
+
+  <Accordion title="App.jsx / App.vue" icon="code">
+    The root component. It renders the router outlet (the placeholder where the current page is displayed) and any layout elements that wrap every page — typically the Header and Footer. Keep `App.jsx` thin: its only job is to wire the router into the component tree.
+  </Accordion>
+
+  <Accordion title="main.jsx / main.js" icon="play">
+    The application entry point. Vite uses this file as the starting point for the bundle. It mounts the root component onto the `#root` element in `index.html` and wraps it with any top-level providers (router, state store, theme).
+
+    ```jsx
+    // src/main.jsx
+    import React from 'react';
+    import ReactDOM from 'react-dom/client';
+    import { RouterProvider } from 'react-router-dom';
+    import router from './router';
+    import App from './App';
+    import './assets/styles/global.css';
+
+    ReactDOM.createRoot(document.getElementById('root')).render(
+      <React.StrictMode>
+        <RouterProvider router={router} />
+      </React.StrictMode>
+    );
+    ```
+  </Accordion>
+</AccordionGroup>
+
+## Environment variables
+
+Vite exposes environment variables to your application through the `import.meta.env` object. Any variable prefixed with `VITE_` is bundled into the client-side code; variables without that prefix are only available in Vite configuration files.
+
+```text
+# .env.example
+VITE_API_URL=http://localhost:8080/api
+VITE_APP_TITLE=Proyecto DAW Frontend
+```
+
+<Warning>
+Never commit your `.env` file to version control. It may contain API keys, database credentials, or other secrets. The `.env.example` file serves as documentation for which variables are required — always keep it up to date.
+</Warning>
+
+## Dive deeper
+
+<CardGroup cols={2}>
+  <Card title="UI components" icon="puzzle-piece" href="/structure/components">
+    How components are organised, named, and structured — including common elements and layout components with full examples.
+  </Card>
+  <Card title="Client-side routing" icon="route" href="/structure/routing">
+    How the router maps URLs to pages, how to add new routes, and how to protect routes that require authentication.
+  </Card>
+</CardGroup>

@@ -1,0 +1,48 @@
+{
+  "projectType": "frontend",
+  "projectName": "Proyecto DAW Frontend",
+  "projectDescription": "A frontend web application developed as part of a Spanish Higher Vocational Training (CFGS) program in Web Application Development (DAW).",
+  "theme": "willow",
+  "primaryColor": "#3B82F6",
+  "lightColor": "#EFF6FF",
+  "darkColor": "#1E3A5F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": ["introduction", "quickstart", "installation"]
+          },
+          {
+            "group": "Project Structure",
+            "pages": ["structure/overview", "structure/components", "structure/routing"]
+          },
+          {
+            "group": "Development",
+            "pages": ["development/environment", "development/workflow", "development/testing"]
+          },
+          {
+            "group": "Deployment",
+            "pages": ["deployment/build", "deployment/configuration"]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Single-page application (SPA) architecture",
+    "Modern JavaScript frontend framework",
+    "Component-based UI development",
+    "Responsive design for multiple screen sizes",
+    "RESTful API integration",
+    "Educational project for DAW CFGS program"
+  ],
+  "publicApiSurface": [
+    "Frontend components",
+    "Page routes",
+    "API service layer",
+    "State management"
+  ]
+}

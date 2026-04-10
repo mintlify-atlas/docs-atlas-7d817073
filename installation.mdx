@@ -1,0 +1,182 @@
+---
+title: "Install and configure Proyecto DAW Frontend"
+description: "Detailed installation guide for Proyecto DAW Frontend — Node.js setup, dependency installation, environment variable configuration, and API connection."
+---
+
+This guide walks you through every step needed to install and configure Proyecto DAW Frontend on your local machine. It covers system requirements, installing Node.js, cloning the repository, setting up environment variables, and verifying that the application connects to the backend API correctly.
+
+## System requirements
+
+The following software must be installed before you begin. The application does not support older versions of Node.js because it relies on ES modules and modern build tooling.
+
+| Requirement | Minimum version | Recommended |
+|---|---|---|
+| Node.js | 18.0.0 | 20 LTS |
+| npm | 9.0.0 | latest |
+| yarn | 1.22.0 | latest |
+| Git | 2.30.0 | latest |
+
+**Operating system compatibility:** macOS 12+, Windows 10/11 (with WSL2 recommended), Ubuntu 20.04+, or any Linux distribution with Node.js 18+ support.
+
+## Installation steps
+
+<Steps>
+  <Step title="Install Node.js">
+    Download and install Node.js 18 or later from the official website.
+
+    - **macOS / Windows / Linux:** Download the LTS installer from [nodejs.org](https://nodejs.org/en/download)
+    - **macOS with Homebrew:** `brew install node`
+    - **Linux with nvm:** `nvm install --lts && nvm use --lts`
+
+    After installation, verify the version:
+
+    ```bash
+    node -v   # should print v18.x.x or higher
+    npm -v    # should print 9.x.x or higher
+    ```
+  </Step>
+
+  <Step title="Clone the repository">
+    Clone the project from GitHub and navigate into the project directory.
+
+    ```bash
+    git clone https://github.com/JorgeRSev/Proyecto_DAW_CFGS_Frontend.git
+    cd Proyecto_DAW_CFGS_Frontend
+    ```
+
+    <Tip>
+      If you are working on a specific branch (for example, a feature branch assigned in class), switch to it after cloning: `git checkout branch-name`
+    </Tip>
+  </Step>
+
+  <Step title="Install dependencies">
+    Install all packages declared in `package.json`. Use the same package manager throughout the project to avoid lockfile conflicts.
+
+    <CodeGroup>
+
+    ```bash npm
+    npm install
+    ```
+
+    ```bash yarn
+    yarn install
+    ```
+
+    </CodeGroup>
+
+    A successful install produces a `node_modules/` directory and either a `package-lock.json` (npm) or `yarn.lock` (yarn) file. Do not commit `node_modules/` — it is already listed in `.gitignore`.
+  </Step>
+
+  <Step title="Configure environment variables">
+    The application reads configuration from a `.env` file in the project root. This file is not included in the repository because it contains environment-specific values.
+
+    Create the file by copying the provided example:
+
+    ```bash
+    cp .env.example .env
+    ```
+
+    If no `.env.example` exists, create `.env` manually:
+
+    ```bash
+    touch .env
+    ```
+
+    Open `.env` in your editor and set the required variables:
+
+    ```bash .env
+    # Required: base URL of the backend REST API
+    VITE_API_URL=http://localhost:8080/api
+
+    # Optional: override the browser tab title
+    VITE_APP_TITLE=Proyecto DAW Frontend
+    ```
+
+    <Warning>
+      Never commit your `.env` file to version control. It may contain sensitive values like API keys or database credentials. The `.gitignore` file in this project already excludes `.env`.
+    </Warning>
+  </Step>
+
+  <Step title="Verify the installation">
+    Start the development server to confirm the application runs without errors.
+
+    <CodeGroup>
+
+    ```bash npm
+    npm run dev
+    ```
+
+    ```bash yarn
+    yarn dev
+    ```
+
+    </CodeGroup>
+
+    Open [http://localhost:5173](http://localhost:5173) in your browser. If the page loads and the browser console shows no critical errors, the installation is complete.
+  </Step>
+</Steps>
+
+## Environment variable reference
+
+These are all the environment variables the application recognises. All Vite environment variables must be prefixed with `VITE_` to be accessible in client-side code.
+
+<ParamField path="VITE_API_URL" type="string" required>
+  The base URL of the backend REST API. All HTTP requests made by the application are resolved relative to this URL. Example: `http://localhost:8080/api` for local development or `https://api.yourdomain.com` for production.
+</ParamField>
+
+<ParamField path="VITE_APP_TITLE" type="string" default="Proyecto DAW Frontend">
+  Overrides the default application title shown in the browser tab and any `<title>` elements rendered by the app. Optional — the app uses a built-in default if this variable is not set.
+</ParamField>
+
+## Troubleshooting
+
+<AccordionGroup>
+  <Accordion title="Port already in use">
+    If port 5173 is occupied by another process, Vite will fail to start with an `EADDRINUSE` error. Start the server on a different port by passing the `--port` flag:
+
+    <CodeGroup>
+
+    ```bash npm
+    npm run dev -- --port 5174
+    ```
+
+    ```bash yarn
+    yarn dev --port 5174
+    ```
+
+    </CodeGroup>
+
+    Alternatively, add a `server.port` entry to `vite.config.js` to set a permanent default port for your environment.
+  </Accordion>
+
+  <Accordion title="Module not found errors">
+    If you see `Cannot find module` or similar errors after pulling new commits or switching branches, your `node_modules/` directory may be out of sync with `package.json`. Delete it and reinstall:
+
+    ```bash
+    rm -rf node_modules
+    npm install
+    ```
+
+    On Windows (without WSL2), use:
+
+    ```bash
+    rmdir /s /q node_modules
+    npm install
+    ```
+
+    If the error persists, also delete the lockfile (`package-lock.json` or `yarn.lock`) before reinstalling.
+  </Accordion>
+
+  <Accordion title="API connection errors">
+    If pages that fetch data show network errors or empty states, the application cannot reach the backend API. Check the following:
+
+    1. Confirm the backend server is running and accessible at the URL you configured.
+    2. Open `.env` and verify that `VITE_API_URL` points to the correct host and port.
+    3. Restart the Vite development server after changing `.env` — Vite does not hot-reload environment variable changes.
+    4. Check the browser's **Network** tab in DevTools to see the exact URL being requested and the HTTP status code returned.
+
+    <Note>
+      Environment variables are baked into the bundle at build time. After changing `.env`, you must restart `npm run dev` for the new values to take effect.
+    </Note>
+  </Accordion>
+</AccordionGroup>

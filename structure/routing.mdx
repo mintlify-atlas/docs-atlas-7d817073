@@ -1,0 +1,226 @@
+---
+title: "Client-side routing and navigation"
+description: "Understand how Proyecto DAW Frontend implements client-side routing using React Router or Vue Router to navigate between pages without full page reloads."
+---
+
+When you click a link in a traditional multi-page website, the browser sends a new HTTP request and the server responds with a complete HTML document. A single-page application (SPA) works differently: the browser loads one HTML document at startup, and all subsequent navigation is handled in JavaScript by a client-side router. The router intercepts link clicks, reads the URL, and swaps the visible page component — all without a network round-trip. The result is faster navigation, persistent UI state (a playing audio player, an open sidebar), and a more responsive user experience.
+
+## Router configuration
+
+The router is defined in a single file, `src/router/index.js`, and imported by `main.jsx` to wrap the entire application. Keeping all route definitions in one place gives you an at-a-glance map of every URL the app responds to.
+
+```jsx
+// src/router/index.js
+import { createBrowserRouter } from 'react-router-dom';
+import Home from '../pages/Home';
+import About from '../pages/About';
+import NotFound from '../pages/NotFound';
+
+const router = createBrowserRouter([
+  { path: '/', element: <Home /> },
+  { path: '/about', element: <About /> },
+  { path: '*', element: <NotFound /> },
+]);
+
+export default router;
+```
+
+The router is then provided to the application in `main.jsx`:
+
+```jsx
+// src/main.jsx
+import React from 'react';
+import ReactDOM from 'react-dom/client';
+import { RouterProvider } from 'react-router-dom';
+import router from './router';
+
+ReactDOM.createRoot(document.getElementById('root')).render(
+  <React.StrictMode>
+    <RouterProvider router={router} />
+  </React.StrictMode>
+);
+```
+
+## Route structure
+
+The table below lists the routes in the default configuration. Add a new row each time you register a route in `src/router/index.js` to keep this reference in sync with the code.
+
+| Path | Component | Description |
+|---|---|---|
+| `/` | `Home` | Landing page. Displays the main content and any featured data from the API. |
+| `/about` | `About` | Static informational page describing the project and its authors. |
+| `/detail/:id` | `Detail` | Dynamic route for a specific resource. The `:id` segment is read with `useParams()`. |
+| `*` | `NotFound` | Catch-all route. Rendered when no other path matches. |
+
+## Navigation with Link
+
+You must use the router's `<Link>` component instead of a plain `<a>` tag for internal navigation. A raw anchor tag causes a full page reload, which defeats the purpose of client-side routing and resets all application state.
+
+```jsx
+// src/components/layout/Navigation.jsx
+import React from 'react';
+import { Link, useLocation } from 'react-router-dom';
+
+const Navigation = () => {
+  const { pathname } = useLocation();
+
+  return (
+    <nav className="nav" aria-label="Main navigation">
+      <Link
+        to="/"
+        className={pathname === '/' ? 'nav-link nav-link-active' : 'nav-link'}
+        aria-current={pathname === '/' ? 'page' : undefined}
+      >
+        Home
+      </Link>
+      <Link
+        to="/about"
+        className={pathname === '/about' ? 'nav-link nav-link-active' : 'nav-link'}
+        aria-current={pathname === '/about' ? 'page' : undefined}
+      >
+        About
+      </Link>
+    </nav>
+  );
+};
+
+export default Navigation;
+```
+
+Use `useNavigate()` for programmatic navigation — for example, redirecting after a form submission:
+
+```jsx
+import { useNavigate } from 'react-router-dom';
+
+const LoginForm = () => {
+  const navigate = useNavigate();
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    await login(credentials);
+    navigate('/dashboard');
+  };
+  // ...
+};
+```
+
+## Protected routes
+
+Some pages should only be accessible to authenticated users. The pattern below creates a `ProtectedRoute` wrapper component that checks the auth store and redirects unauthenticated users to `/login`.
+
+```jsx
+// src/router/ProtectedRoute.jsx
+import React from 'react';
+import { Navigate, Outlet } from 'react-router-dom';
+import { useAuthStore } from '../store/authStore';
+
+const ProtectedRoute = () => {
+  const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" replace />;
+  }
+
+  return <Outlet />;
+};
+
+export default ProtectedRoute;
+```
+
+Wrap the routes that require authentication using this component in `src/router/index.js`:
+
+```jsx
+// src/router/index.js
+import { createBrowserRouter } from 'react-router-dom';
+import ProtectedRoute from './ProtectedRoute';
+import Home from '../pages/Home';
+import Dashboard from '../pages/Dashboard';
+import Login from '../pages/Login';
+import NotFound from '../pages/NotFound';
+
+const router = createBrowserRouter([
+  { path: '/', element: <Home /> },
+  { path: '/login', element: <Login /> },
+  {
+    element: <ProtectedRoute />,
+    children: [
+      { path: '/dashboard', element: <Dashboard /> },
+    ],
+  },
+  { path: '*', element: <NotFound /> },
+]);
+
+export default router;
+```
+
+<Tip>
+The `replace` prop on `<Navigate>` replaces the current history entry instead of pushing a new one. This means pressing the browser back button after a redirect sends the user to the page before the protected route, not into a redirect loop.
+</Tip>
+
+## Adding a new route
+
+<Steps>
+  <Step title="Create the page component">
+    Add a new file in `src/pages/`. For example, `src/pages/Contact.jsx`. The component can be a simple function that returns JSX — you can fill in the real content later.
+
+    ```jsx
+    // src/pages/Contact.jsx
+    import React from 'react';
+
+    const Contact = () => {
+      return (
+        <main>
+          <h1>Contact</h1>
+        </main>
+      );
+    };
+
+    export default Contact;
+    ```
+  </Step>
+  <Step title="Import the component in the router">
+    Open `src/router/index.js` and add an import for your new page component at the top of the file.
+
+    ```jsx
+    import Contact from '../pages/Contact';
+    ```
+  </Step>
+  <Step title="Register the route">
+    Add an object to the router array with the URL path and the component to render.
+
+    ```jsx
+    { path: '/contact', element: <Contact /> },
+    ```
+  </Step>
+  <Step title="Add a navigation link">
+    Update `src/components/layout/Navigation.jsx` to include a `<Link>` to the new route so users can reach it.
+  </Step>
+</Steps>
+
+## 404 handling on static hosts
+
+<Note>
+When you deploy a SPA to a static hosting service (GitHub Pages, Netlify, Vercel, or an Nginx server), you must configure the host to serve `index.html` for every URL — not just `/`. Without this configuration, a user who navigates directly to `https://your-app.com/about` receives a 404 from the server because no file called `about` exists on disk. The SPA never loads, so the client-side router never runs.
+
+**Netlify / Vercel:** Add a `_redirects` file (Netlify) or `vercel.json` rewrite rule that points all paths to `index.html`.
+
+```text
+# public/_redirects (Netlify)
+/*    /index.html    200
+```
+
+```json
+// vercel.json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+}
+```
+
+**Nginx:** Add a `try_files` directive to your server block.
+
+```nginx
+location / {
+  try_files $uri $uri/ /index.html;
+}
+```
+</Note>

@@ -1,0 +1,118 @@
+---
+title: "Set up your development environment"
+description: "Set up your local environment for Proyecto DAW Frontend — install required tools, configure VS Code with ESLint and Prettier, and connect to the backend API."
+---
+
+Before you write a single line of code, taking a few minutes to configure your local environment correctly will save you hours of friction later. This page walks you through installing the required tools, setting up Visual Studio Code with the extensions that work best for this project, configuring your environment variables, and using the available development scripts.
+
+## Required tools
+
+You need the following tools installed on your machine before working on this project.
+
+<CardGroup cols={2}>
+  <Card title="Node.js 18+" icon="node-js">
+    The JavaScript runtime that powers Vite and all build tooling. Download the LTS version from [nodejs.org](https://nodejs.org). Run `node -v` to confirm the version.
+  </Card>
+  <Card title="Git" icon="code-branch">
+    Version control for cloning the repository and managing branches. Download from [git-scm.com](https://git-scm.com). Run `git --version` to confirm it is installed.
+  </Card>
+  <Card title="Visual Studio Code" icon="code">
+    The recommended editor for this project. It has first-class support for the extensions listed below. Download from [code.visualstudio.com](https://code.visualstudio.com).
+  </Card>
+  <Card title="Browser dev tools" icon="browser">
+    Chrome DevTools or Firefox Developer Tools are essential for inspecting React component trees, network requests, and console output. Both are built into their respective browsers.
+  </Card>
+</CardGroup>
+
+After installing Node.js, verify that npm is also available — it ships bundled with Node.js:
+
+```bash
+node -v   # should print v18.x.x or higher
+npm -v    # should print 9.x.x or higher
+git --version
+```
+
+## Recommended VS Code extensions
+
+Install these extensions in VS Code to get linting feedback, auto-formatting, and editor intelligence as you type. Open the Extensions panel (`Ctrl+Shift+X` / `Cmd+Shift+X`) and search by name.
+
+- **ESLint** (`dbaeumer.vscode-eslint`) — surfaces ESLint errors and warnings inline in the editor so you catch problems before running the linter manually.
+- **Prettier - Code formatter** (`esbenp.prettier-vscode`) — formats your code on save using the project's Prettier configuration, keeping style consistent across contributors.
+- **ES7+ React/Redux/React-Native snippets** (`dsznajder.es7-react-js-snippets`) — provides shorthand snippets for common React patterns such as `rafce` for a functional component with a default export.
+- **GitLens** (`eamodio.gitlens`) — adds Git blame annotations, commit history, and branch comparisons directly in the editor.
+- **Auto Rename Tag** (`formulahendry.auto-rename-tag`) — automatically renames the matching closing tag when you edit an opening HTML or JSX tag.
+
+<Tip>
+  You can install all five extensions at once by opening the terminal inside VS Code and running: `code --install-extension dbaeumer.vscode-eslint esbenp.prettier-vscode dsznajder.es7-react-js-snippets eamodio.gitlens formulahendry.auto-rename-tag`
+</Tip>
+
+## Environment variables
+
+Proyecto DAW Frontend uses Vite's built-in environment variable system. All variables that should be accessible in the browser must be prefixed with `VITE_`. Create a `.env` file in the project root by copying the provided example:
+
+```bash
+cp .env.example .env
+```
+
+The `.env.example` file included in the repository documents every supported variable:
+
+```bash .env.example
+VITE_API_URL=http://localhost:8080/api
+VITE_APP_TITLE=Proyecto DAW
+```
+
+Edit `.env` to match your local setup. If your backend API runs on a different port, update `VITE_API_URL` accordingly. The `.env` file is listed in `.gitignore` and is never committed to version control.
+
+<Note>
+  Vite only exposes variables that start with `VITE_` to your frontend code. Any variable without this prefix is available to build scripts but not to the browser bundle.
+</Note>
+
+## ESLint and Prettier configuration
+
+The project ships with ESLint and Prettier pre-configured so you do not need to set them up from scratch.
+
+**ESLint** (`eslint.config.js`) enforces code quality rules for React projects: it flags unused variables, missing React hook dependencies, and accessibility issues. The configuration extends the recommended rules from `eslint-plugin-react` and `eslint-plugin-react-hooks`.
+
+**Prettier** (`.prettierrc`) handles code formatting independently of linting. The project uses single quotes, a two-space indent, trailing commas in multi-line expressions, and a print width of 100 characters.
+
+VS Code applies Prettier automatically on save when the Prettier extension is installed and the workspace setting `"editor.formatOnSave": true` is enabled. You can add this to your `.vscode/settings.json` file if it is not already there:
+
+```json .vscode/settings.json
+{
+  "editor.formatOnSave": true,
+  "editor.defaultFormatter": "esbenp.prettier-vscode"
+}
+```
+
+## Development server commands
+
+Use these npm scripts for your day-to-day development tasks.
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the Vite development server with hot module replacement on port 5173. |
+| `npm run dev -- --port 3001` | Starts the development server on a custom port (3001 in this example). |
+| `npm run lint` | Runs ESLint across all source files and prints any errors or warnings to the terminal. |
+| `npm run preview` | Builds the app for production and serves the output locally so you can verify the production build before deploying. |
+
+To start the dev server:
+
+```bash
+npm run dev
+```
+
+To run the linter and review any issues before committing:
+
+```bash
+npm run lint
+```
+
+To preview the production build locally:
+
+```bash
+npm run build && npm run preview
+```
+
+<Tip>
+  Run `npm run lint` before opening a pull request. The CI pipeline runs the same check and will reject branches that introduce lint errors.
+</Tip>

@@ -1,0 +1,182 @@
+---
+title: "Development workflow and contribution guide"
+description: "Learn the recommended Git branching strategy, code review process, and step-by-step workflow for adding features and fixing bugs in Proyecto DAW Frontend."
+---
+
+Working consistently with the rest of the project — even when you are the only contributor — makes it much easier to review your own history, revert mistakes, and understand why changes were made. This page describes the Git branching strategy used in Proyecto DAW Frontend, the commit message format, the code style conventions, and the steps for adding a new page or feature.
+
+## Git branching strategy
+
+The project uses a simple feature-branch workflow: all new work happens on a dedicated branch that is merged into `main` (or `master`) via a pull request. You never commit directly to the main branch.
+
+<Steps>
+  <Step title="Create a feature branch">
+    Branch off from the latest version of `main`. Use the `feature/` prefix for new features and `fix/` for bug fixes, followed by a short, descriptive name in kebab-case.
+
+    ```bash
+    git checkout main
+    git pull origin main
+    git checkout -b feature/my-feature
+    ```
+  </Step>
+
+  <Step title="Make changes and commit">
+    Work on your feature in small, focused commits. Follow the conventional commit format described in the next section.
+
+    ```bash
+    git add .
+    git commit -m "feat: add my feature"
+    ```
+  </Step>
+
+  <Step title="Push and open a pull request">
+    Push your branch to the remote repository and open a pull request against `main`. Describe what the PR changes and why.
+
+    ```bash
+    git push origin feature/my-feature
+    ```
+
+    Then open a pull request on GitHub and fill in the description template.
+  </Step>
+</Steps>
+
+<Tip>
+  Keep your feature branch short-lived. Long-running branches accumulate merge conflicts. Aim to open a pull request within a day or two of starting a branch.
+</Tip>
+
+## Conventional commit messages
+
+All commits in this project follow the [Conventional Commits](https://www.conventionalcommits.org) specification. This makes the commit history readable at a glance and makes it possible to generate changelogs automatically.
+
+The format is:
+
+```
+<type>: <short description in imperative mood>
+```
+
+Use one of the following types for every commit:
+
+| Type | When to use |
+|---|---|
+| `feat:` | A new feature visible to the end user. |
+| `fix:` | A bug fix that corrects incorrect behaviour. |
+| `refactor:` | Code restructuring with no functional change (no new feature, no bug fix). |
+| `style:` | Formatting changes only — whitespace, indentation, semicolons. No logic changes. |
+| `docs:` | Documentation additions or updates in `.mdx` files or inline code comments. |
+
+Examples of well-formed commit messages:
+
+```bash
+git commit -m "feat: add product detail page with image gallery"
+git commit -m "fix: resolve undefined error when API returns empty array"
+git commit -m "refactor: extract fetch logic into useFetch custom hook"
+git commit -m "style: apply Prettier formatting to components directory"
+git commit -m "docs: document environment variable configuration"
+```
+
+<Tip>
+  Write the description in the imperative mood — "add feature", not "added feature" or "adding feature". Think of it as completing the sentence: "If applied, this commit will..."
+</Tip>
+
+## Code style conventions
+
+Consistent style across the codebase makes code review faster and the project easier to navigate.
+
+**ESLint** enforces the rules automatically. Run `npm run lint` before committing to catch any violations. The key rules in effect are:
+
+- No unused variables or imports
+- All React hooks must declare their dependencies correctly (`react-hooks/exhaustive-deps`)
+- No direct mutation of props or state
+
+**Naming conventions:**
+
+- React components: **PascalCase** — `ProductCard`, `UserProfilePage`, `NavigationHeader`
+- File names: **kebab-case** — `product-card.jsx`, `user-profile-page.jsx`, `navigation-header.jsx`
+- CSS Module class names: **camelCase** — `.cardTitle`, `.headerWrapper`
+- Utility functions: **camelCase** — `formatDate`, `parseApiResponse`
+
+**Component structure:** each component file exports a single default component. Keep related styles in a co-located CSS Module file with the same base name (e.g., `Button.jsx` and `Button.module.css`).
+
+## Adding a new page or feature
+
+Follow these steps whenever you need to add a new page to the application.
+
+<Steps>
+  <Step title="Create the component in src/components/">
+    Build any reusable UI pieces the page needs. If the component will be used in more than one place, put it in `src/components/common/`. If it is specific to one feature, create a subdirectory for that feature (e.g., `src/components/products/`).
+
+    ```jsx
+    // src/components/products/ProductList.jsx
+    export default function ProductList({ items }) {
+      return (
+        <ul className="product-list">
+          {items.map((item) => (
+            <li key={item.id}>{item.name}</li>
+          ))}
+        </ul>
+      );
+    }
+    ```
+  </Step>
+
+  <Step title="Create the page in src/pages/">
+    Pages compose components and handle data fetching. Name the file after the route it represents.
+
+    ```jsx
+    // src/pages/ProductsPage.jsx
+    import { useEffect, useState } from 'react';
+    import ProductList from '../components/products/ProductList';
+    import { getProducts } from '../services/productService';
+
+    export default function ProductsPage() {
+      const [products, setProducts] = useState([]);
+
+      useEffect(() => {
+        getProducts().then(setProducts);
+      }, []);
+
+      return (
+        <main>
+          <h1>Products</h1>
+          <ProductList items={products} />
+        </main>
+      );
+    }
+    ```
+  </Step>
+
+  <Step title="Add the route in src/router/index.js">
+    Register the new page as a route so React Router can render it at the correct URL path.
+
+    ```js
+    // src/router/index.js
+    import { createBrowserRouter } from 'react-router-dom';
+    import ProductsPage from '../pages/ProductsPage';
+
+    const router = createBrowserRouter([
+      // ... existing routes
+      {
+        path: '/products',
+        element: <ProductsPage />,
+      },
+    ]);
+
+    export default router;
+    ```
+  </Step>
+
+  <Step title="Update navigation in the header component">
+    Add a link to the new page in `src/components/layout/Navigation.jsx` so users can reach it.
+
+    ```jsx
+    <nav>
+      <NavLink to="/">Home</NavLink>
+      <NavLink to="/products">Products</NavLink>
+    </nav>
+    ```
+  </Step>
+</Steps>
+
+<Tip>
+  Keep commits atomic: one logical change per commit. If you find yourself writing a commit message with "and" in it (e.g., "add products page and fix header bug"), split it into two commits. Atomic commits are easier to review, revert, and understand six months later.
+</Tip>

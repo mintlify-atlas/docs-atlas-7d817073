@@ -1,0 +1,260 @@
+---
+title: "UI components and component architecture"
+description: "How Proyecto DAW Frontend organises reusable UI components — common elements like buttons and forms alongside layout components like header and footer."
+---
+
+The component layer is where most of your day-to-day development happens. Getting the organisation right from the start makes the codebase easier to navigate, prevents duplication, and lets you swap or extend UI elements without hunting through pages. This guide explains how Proyecto DAW Frontend structures its components, the conventions every file follows, and how to build new components that fit naturally into the existing system.
+
+## Organisation philosophy
+
+The project uses a **two-tier structure** that borrows from atomic design without enforcing its full vocabulary. Components are split into:
+
+- **Common components** — small, generic, and reusable across any feature. These have no knowledge of the application's domain or data. A `Button` does not know what it submits; a `Card` does not know what it displays.
+- **Layout components** — structural components that define the visual shell of every page. They wrap page content and rarely change once implemented.
+
+This separation keeps `common/` components genuinely portable and prevents layout logic from leaking into business UI.
+
+```text
+src/components/
+├── common/
+│   ├── Button.jsx
+│   ├── Input.jsx
+│   ├── Modal.jsx
+│   └── Card.jsx
+└── layout/
+    ├── Header.jsx
+    ├── Footer.jsx
+    ├── Sidebar.jsx
+    └── Navigation.jsx
+```
+
+<Tip>
+If a component is used in more than one page or feature, it belongs in `common/`. If it is used in exactly one place and tightly coupled to that page's data, keep it co-located in `src/pages/` until it needs to be shared.
+</Tip>
+
+## Common components
+
+Common components are the building blocks you compose into every page. They accept props for content and behaviour, and they delegate visual style to a CSS class or utility.
+
+### Button
+
+The `Button` component is a thin wrapper around the HTML `<button>` element that enforces consistent styling through a `variant` prop.
+
+```jsx
+// src/components/common/Button.jsx
+import React from 'react';
+
+const Button = ({ label, onClick, variant = 'primary', disabled = false }) => {
+  return (
+    <button
+      className={`btn btn-${variant}`}
+      onClick={onClick}
+      disabled={disabled}
+    >
+      {label}
+    </button>
+  );
+};
+
+export default Button;
+```
+
+**Props:**
+
+<ParamField path="props.label" type="string" required>
+  The text displayed inside the button.
+</ParamField>
+
+<ParamField path="props.onClick" type="function" required>
+  Callback fired when the button is clicked. Receives the native click event as its argument.
+</ParamField>
+
+<ParamField path="props.variant" type="string" default="primary">
+  Controls the visual style. Accepted values: `primary`, `secondary`, `danger`, `ghost`. Each maps to a CSS class (`btn-primary`, `btn-secondary`, etc.).
+</ParamField>
+
+<ParamField path="props.disabled" type="boolean" default="false">
+  When `true`, the button is non-interactive and rendered with reduced opacity.
+</ParamField>
+
+### Input
+
+```jsx
+// src/components/common/Input.jsx
+import React from 'react';
+
+const Input = ({ id, label, type = 'text', value, onChange, error }) => {
+  return (
+    <div className="form-field">
+      {label && <label htmlFor={id}>{label}</label>}
+      <input
+        id={id}
+        type={type}
+        value={value}
+        onChange={onChange}
+        className={error ? 'input input-error' : 'input'}
+      />
+      {error && <span className="field-error">{error}</span>}
+    </div>
+  );
+};
+
+export default Input;
+```
+
+### Modal
+
+```jsx
+// src/components/common/Modal.jsx
+import React from 'react';
+
+const Modal = ({ isOpen, onClose, title, children }) => {
+  if (!isOpen) return null;
+
+  return (
+    <div className="modal-overlay" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div className="modal-header">
+          <h2>{title}</h2>
+          <button className="modal-close" onClick={onClose} aria-label="Close">
+            &times;
+          </button>
+        </div>
+        <div className="modal-body">{children}</div>
+      </div>
+    </div>
+  );
+};
+
+export default Modal;
+```
+
+### Card
+
+```jsx
+// src/components/common/Card.jsx
+import React from 'react';
+
+const Card = ({ title, subtitle, children, onClick }) => {
+  return (
+    <div className={`card ${onClick ? 'card-clickable' : ''}`} onClick={onClick}>
+      {title && <h3 className="card-title">{title}</h3>}
+      {subtitle && <p className="card-subtitle">{subtitle}</p>}
+      <div className="card-content">{children}</div>
+    </div>
+  );
+};
+
+export default Card;
+```
+
+## Layout components
+
+Layout components define the persistent chrome around page content — the elements that remain visible as the user navigates between routes.
+
+<AccordionGroup>
+  <Accordion title="Header" icon="rectangle-history">
+    The `Header` renders the application title, primary navigation links, and any global actions (login/logout, theme toggle). It reads authentication state from the store and conditionally shows the user menu.
+
+    ```jsx
+    // src/components/layout/Header.jsx
+    import React from 'react';
+    import Navigation from './Navigation';
+
+    const Header = () => {
+      return (
+        <header className="header">
+          <div className="header-brand">
+            <span className="brand-name">Proyecto DAW</span>
+          </div>
+          <Navigation />
+        </header>
+      );
+    };
+
+    export default Header;
+    ```
+  </Accordion>
+
+  <Accordion title="Navigation" icon="bars">
+    The `Navigation` component renders the top-level menu links using React Router's `<Link>` (or Vue Router's `<RouterLink>`). It marks the active route with an `aria-current="page"` attribute for accessibility.
+
+    ```jsx
+    // src/components/layout/Navigation.jsx
+    import React from 'react';
+    import { Link, useLocation } from 'react-router-dom';
+
+    const links = [
+      { to: '/', label: 'Home' },
+      { to: '/about', label: 'About' },
+    ];
+
+    const Navigation = () => {
+      const { pathname } = useLocation();
+
+      return (
+        <nav className="nav">
+          {links.map(({ to, label }) => (
+            <Link
+              key={to}
+              to={to}
+              className="nav-link"
+              aria-current={pathname === to ? 'page' : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+      );
+    };
+
+    export default Navigation;
+    ```
+  </Accordion>
+
+  <Accordion title="Footer" icon="rectangle-terminal">
+    The `Footer` contains copyright text, secondary links, and any regulatory notices required by the project. Keep it stateless — it should not fetch data or read from the store.
+
+    ```jsx
+    // src/components/layout/Footer.jsx
+    import React from 'react';
+
+    const Footer = () => {
+      return (
+        <footer className="footer">
+          <p>&copy; {new Date().getFullYear()} Proyecto DAW CFGS Frontend</p>
+        </footer>
+      );
+    };
+
+    export default Footer;
+    ```
+  </Accordion>
+
+  <Accordion title="Sidebar" icon="sidebar">
+    The `Sidebar` is an optional layout component used on pages that require secondary navigation or contextual information (for example, a dashboard with multiple sections). It is not rendered on every page — `App.jsx` decides whether to include it based on the current route.
+  </Accordion>
+</AccordionGroup>
+
+## Naming and file conventions
+
+Follow these rules consistently so any developer can locate a component immediately.
+
+<Steps>
+  <Step title="Use PascalCase for component files">
+    Every component file is named after the component it exports: `Button.jsx`, `UserCard.jsx`, `LoginForm.jsx`. The file name and the default export name must match exactly.
+  </Step>
+  <Step title="One component per file">
+    Each file exports a single default component. Co-located helper sub-components (used only within that file) are the only exception, and they should be declared above the main component in the same file.
+  </Step>
+  <Step title="Name components by what they are, not what they do">
+    Prefer `UserCard` over `renderUserCard` or `showUser`. Component names are nouns or noun phrases. Event handlers inside components use the `handle` prefix: `handleSubmit`, `handleChange`.
+  </Step>
+  <Step title="Place shared components in common/, page-specific ones beside their page">
+    If a component is only used in `Home.jsx`, you can co-locate it as `src/pages/HomeHero.jsx`. Move it to `src/components/common/` only when a second page needs it.
+  </Step>
+</Steps>
+
+<Note>
+When you create a new component, also export it from an `index.js` barrel file in its directory. This lets you import multiple components from the same path: `import { Button, Input } from '../components/common'` instead of importing each file individually.
+</Note>

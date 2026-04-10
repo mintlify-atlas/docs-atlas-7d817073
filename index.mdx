@@ -1,97 +1,77 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "Proyecto DAW Frontend: Web Application for CFGS Students"
+description: "A modern frontend web app for the Spanish DAW CFGS program. Learn how to set up, develop, test, and deploy this project from scratch."
 ---
 
-## Setting up
+Welcome to the documentation for **Proyecto DAW Frontend**, a web application developed as part of the Desarrollo de Aplicaciones Web (DAW) Ciclo Formativo de Grado Superior (CFGS) program. This site guides you through setting up the development environment, understanding the project structure, and deploying the application.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Introduction" icon="book-open" href="/introduction">
+    Learn about the project goals, technology stack, and overall architecture.
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Quickstart" icon="rocket" href="/quickstart">
+    Get the project running locally in just a few minutes.
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="Installation" icon="download" href="/installation">
+    Step-by-step guide to installing all dependencies and prerequisites.
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Project Structure" icon="folder-tree" href="/structure/overview">
+    Explore how the codebase is organized and where to find key files.
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## Start developing
 
-Everything you need to create world-class documentation.
+<Steps>
+  <Step title="Clone the repository">
+    Clone the project from GitHub and navigate into the project directory.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
-  </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
-  </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
-  </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
-  </Card>
-</Columns>
+    ```bash
+    git clone https://github.com/JorgeRSev/Proyecto_DAW_CFGS_Frontend.git
+    cd Proyecto_DAW_CFGS_Frontend
+    ```
+  </Step>
+  <Step title="Install dependencies">
+    Install all required packages using your preferred package manager.
 
-## Need inspiration?
+    <CodeGroup>
+    ```bash npm
+    npm install
+    ```
+    ```bash yarn
+    yarn install
+    ```
+    </CodeGroup>
+  </Step>
+  <Step title="Start the development server">
+    Run the local development server and open the application in your browser.
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+    ```bash
+    npm run dev
+    ```
+  </Step>
+  <Step title="Build for production">
+    When ready to deploy, create an optimized production build.
+
+    ```bash
+    npm run build
+    ```
+  </Step>
+</Steps>
+
+## Explore the documentation
+
+<CardGroup cols={2}>
+  <Card title="Components" icon="puzzle-piece" href="/structure/components">
+    Discover the UI components that make up the application interface.
+  </Card>
+  <Card title="Routing" icon="route" href="/structure/routing">
+    Understand how navigation and page routing are handled.
+  </Card>
+  <Card title="Development workflow" icon="code-branch" href="/development/workflow">
+    Learn about the recommended workflow for contributing and making changes.
+  </Card>
+  <Card title="Deployment" icon="cloud-arrow-up" href="/deployment/build">
+    Deploy the application to a hosting platform of your choice.
+  </Card>
+</CardGroup>

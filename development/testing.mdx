@@ -1,0 +1,122 @@
+---
+title: "Testing strategy and running tests"
+description: "Testing approach for Proyecto DAW Frontend: unit tests with Vitest, component tests with React Testing Library, and a manual testing checklist."
+---
+
+Automated testing in Proyecto DAW Frontend focuses on the areas where bugs are most likely to appear and where regressions are most costly: utility functions that transform data, and UI components that respond to user interaction. This page describes the testing philosophy, how to run the test suite, and how to write both unit and component tests.
+
+<Note>
+  This project does not include end-to-end (E2E) tests. Tools like Playwright or Cypress are outside the scope of a DAW CFGS capstone project. Manual testing covers the full user flows described in the checklist at the bottom of this page.
+</Note>
+
+## Testing philosophy
+
+The test suite is organised into three layers:
+
+- **Unit tests** target pure utility functions and data-transformation helpers in `src/utils/`. These functions have no side effects and are straightforward to test with simple input/output assertions.
+- **Component tests** verify that UI components render correctly and respond to user events as expected. They use React Testing Library, which encourages testing behaviour from the user's perspective rather than testing implementation details.
+- **Manual testing** covers complete user flows — navigation, form submission, API error handling — that are best verified by a human in a real browser.
+
+Write tests for every new utility function you add to `src/utils/`, and write a component test for any component that handles user interaction (clicks, form input, conditional rendering).
+
+## Running tests
+
+The project uses [Vitest](https://vitest.dev) as the test runner. It is configured to work with Vite's module resolution, so the same aliases and environment variables available in the app are available in tests.
+
+```bash
+# Run all tests once
+npm run test
+
+# Run tests in watch mode (re-runs on file changes)
+npm run test:watch
+
+# Generate a coverage report
+npm run test:coverage
+```
+
+The coverage report is written to the `coverage/` directory. Open `coverage/index.html` in your browser to explore line-by-line coverage for each file.
+
+## Writing a unit test with Vitest
+
+Unit tests live next to the file they test, using the `.test.js` or `.test.jsx` suffix. The following example tests a `formatDate` utility that formats a JavaScript `Date` object as a Spanish-style `DD/MM/YYYY` string.
+
+```js
+// src/utils/formatDate.test.js
+import { describe, it, expect } from 'vitest';
+import { formatDate } from './formatDate';
+
+describe('formatDate', () => {
+  it('formats a date correctly', () => {
+    const date = new Date('2024-01-15');
+    expect(formatDate(date)).toBe('15/01/2024');
+  });
+});
+```
+
+Use `describe` to group related tests under a meaningful label, and `it` to describe each individual case in plain English. Keep each test focused on a single behaviour so failures are easy to diagnose.
+
+## Writing a component test with React Testing Library
+
+Component tests also live next to the component file. React Testing Library renders the component into a virtual DOM and exposes queries that mirror how a user interacts with the page — by visible text, label, and role — rather than by CSS class or internal state.
+
+```jsx
+// src/components/common/Button.test.jsx
+import { render, screen, fireEvent } from '@testing-library/react';
+import Button from './Button';
+
+test('calls onClick when clicked', () => {
+  const handleClick = vi.fn();
+  render(<Button label="Click me" onClick={handleClick} />);
+  fireEvent.click(screen.getByText('Click me'));
+  expect(handleClick).toHaveBeenCalledTimes(1);
+});
+```
+
+`vi.fn()` creates a mock function that records how many times it was called and with what arguments. After simulating the click with `fireEvent.click`, the assertion confirms the handler was invoked exactly once.
+
+<Tip>
+  Prefer `screen.getByRole` and `screen.getByLabelText` over `screen.getByText` where possible. Querying by role (e.g., `screen.getByRole('button', { name: 'Click me' })`) makes tests more resilient to copy changes and also encourages accessible markup.
+</Tip>
+
+## Manual testing checklist
+
+Before marking a feature as complete, verify the following manually in your browser. Run through this checklist on the final build (`npm run build && npm run preview`) rather than the dev server to catch any build-specific issues.
+
+<AccordionGroup>
+  <Accordion title="Cross-browser testing">
+    Test the feature in at least two of the following browsers:
+
+    - **Chrome** (latest) — primary target browser for development
+    - **Firefox** (latest) — verify layout, flexbox/grid behaviour, and any Web APIs used
+    - **Safari** (latest) — particularly important for CSS compatibility and iOS simulation via desktop Safari
+
+    Pay attention to font rendering, border radius, and form control styling, which differ most visibly across browsers.
+  </Accordion>
+
+  <Accordion title="Responsive design testing">
+    Use browser DevTools to simulate the following viewport sizes:
+
+    - **Mobile** — 375 × 667 (iPhone SE) and 390 × 844 (iPhone 14)
+    - **Tablet** — 768 × 1024 (iPad)
+    - **Desktop** — 1280 × 800 and 1440 × 900
+
+    Check that text does not overflow containers, that navigation collapses correctly on small screens, and that touch targets are large enough (minimum 44 × 44 px).
+  </Accordion>
+
+  <Accordion title="API error states">
+    Verify that the application handles API failures gracefully:
+
+    - Stop the backend server and reload the page — confirm that a user-friendly error message appears rather than a blank screen or an unhandled JavaScript error.
+    - Set `VITE_API_URL` to a non-existent URL and confirm loading and error states render correctly.
+    - Test slow network conditions using the Chrome DevTools Network throttle (set to "Slow 3G") to verify that loading spinners or skeleton screens appear while data is in flight.
+  </Accordion>
+
+  <Accordion title="Form validation">
+    For every form in the feature:
+
+    - Submit the form with all fields empty and confirm that required-field errors appear.
+    - Enter invalid data (e.g., a non-email value in an email field) and confirm the appropriate validation message is shown.
+    - Fill in all fields correctly and confirm that submission succeeds and the user receives feedback (a success message, a redirect, or an updated UI).
+    - Confirm that the submit button is disabled or shows a loading state while the request is in flight to prevent duplicate submissions.
+  </Accordion>
+</AccordionGroup>

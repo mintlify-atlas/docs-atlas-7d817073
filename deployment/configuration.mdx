@@ -1,0 +1,156 @@
+---
+title: "Production environment configuration"
+description: "Configure Proyecto DAW Frontend for production: manage environment variables, set the API endpoint, tune Vite build options, and handle CORS correctly."
+---
+
+Moving from development to production requires more than running `npm run build`. You need to point the app at the correct API, keep secrets out of version control, and verify that everything works once it is live. This page covers environment variable management, relevant Vite configuration options, CORS requirements, and a post-deployment checklist.
+
+## Environment files
+
+Vite supports a layered set of `.env` files. Each file is loaded depending on the current mode (`development` or `production`):
+
+| File | When it is loaded |
+|---|---|
+| `.env` | Always — baseline values for all modes. |
+| `.env.development` | Only when running `npm run dev`. |
+| `.env.production` | Only when running `npm run build`. |
+| `.env.local` | Always, but never committed — overrides for your local machine only. |
+
+Files loaded later take precedence over files loaded earlier. For example, a variable defined in `.env.production` overrides the same variable defined in `.env`.
+
+Create a `.env.production` file in the project root with your production values:
+
+```bash .env.production
+VITE_API_URL=https://api.your-domain.com/api
+VITE_APP_TITLE=Proyecto DAW
+```
+
+Access these values anywhere in your React code via `import.meta.env`:
+
+```js
+const apiUrl = import.meta.env.VITE_API_URL;
+const appTitle = import.meta.env.VITE_APP_TITLE;
+```
+
+<Warning>
+  Never commit `.env` files that contain real credentials, API keys, or database passwords to version control. Add `.env.local` and any file matching `.env.*.local` to `.gitignore`. Check your `.gitignore` before your first commit — leaking a secret to a public repository is difficult to undo.
+</Warning>
+
+### Providing variables to CI/CD
+
+Hosting platforms let you set environment variables in their dashboards instead of committing files. Use this approach for production secrets:
+
+- **Netlify**: **Site settings → Environment variables**
+- **Vercel**: **Project settings → Environment variables**
+- **GitHub Actions**: **Repository settings → Secrets and variables → Actions**
+
+Variables set in the dashboard are injected into the build environment at deploy time, exactly as if they were in a `.env.production` file.
+
+<Note>
+  Vite only exposes variables prefixed with `VITE_` to the browser bundle. Any variable without this prefix is available to build scripts but is stripped from the client code, so it never reaches the browser.
+</Note>
+
+## Setting the API URL for production
+
+Proyecto DAW Frontend communicates with the backend REST API through the `VITE_API_URL` variable. In development this points to `http://localhost:8080/api`; in production it must point to the deployed backend.
+
+A typical API service module reads the variable once and exports a configured `fetch` wrapper:
+
+```js src/services/api.js
+const BASE_URL = import.meta.env.VITE_API_URL;
+
+export async function apiFetch(path, options = {}) {
+  const response = await fetch(`${BASE_URL}${path}`, {
+    headers: {
+      'Content-Type': 'application/json',
+      ...options.headers,
+    },
+    ...options,
+  });
+
+  if (!response.ok) {
+    throw new Error(`API error: ${response.status}`);
+  }
+
+  return response.json();
+}
+```
+
+When you run `npm run build`, Vite replaces `import.meta.env.VITE_API_URL` with the string value from `.env.production` at build time. The final bundle contains no reference to `import.meta.env`.
+
+## Vite configuration options for production
+
+The `vite.config.js` file in the project root controls how Vite builds and serves the application. The options most relevant for production deployments are:
+
+```js vite.config.js
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+
+  // Required when deploying to a subpath (e.g. GitHub Pages).
+  // Set to '/' when deploying to a root domain.
+  base: '/',
+
+  build: {
+    // Output directory. Default is 'dist'.
+    outDir: 'dist',
+
+    // Emit source maps for production error monitoring tools.
+    // Set to false if you do not want source code visible in the browser.
+    sourcemap: false,
+  },
+});
+```
+
+**Asset optimisation** happens automatically — you do not need to configure it. Vite:
+
+- Minifies JavaScript with esbuild
+- Minifies CSS
+- Inlines assets smaller than 4 KB as base64 data URLs
+- Adds content hashes to file names for long-lived browser caching
+
+<Tip>
+  Keep `sourcemap: false` in production unless you are using an error monitoring service (such as Sentry) that can consume private source maps. Enabling source maps exposes your original source code to anyone who opens the browser DevTools.
+</Tip>
+
+## CORS considerations
+
+Proyecto DAW Frontend runs in a browser, which enforces the same-origin policy. When your deployed frontend at `https://your-app.netlify.app` makes a request to your backend at `https://api.your-domain.com`, the browser blocks the request unless the backend explicitly allows it via CORS headers.
+
+You do not configure CORS in the frontend — it is a backend responsibility. Your backend must respond with:
+
+```
+Access-Control-Allow-Origin: https://your-app.netlify.app
+```
+
+Or, for a permissive configuration during development:
+
+```
+Access-Control-Allow-Origin: *
+```
+
+<Warning>
+  Do not use `Access-Control-Allow-Origin: *` in production if your API endpoints require authentication. A wildcard origin combined with credentials exposes your users' sessions to malicious sites. Restrict the allowed origin to your frontend's exact domain.
+</Warning>
+
+If you are running a Spring Boot backend (common in DAW projects), configure CORS in the controller or a global `WebMvcConfigurer`:
+
+```java
+@CrossOrigin(origins = "https://your-app.netlify.app")
+@RestController
+@RequestMapping("/api")
+public class ProductController { ... }
+```
+
+## Post-deployment health check
+
+After every deployment, run through this checklist to confirm the app is working correctly:
+
+| Check | How to verify |
+|---|---|
+| App loads without console errors | Open the browser DevTools Console tab on the production URL and confirm no red errors appear on initial load. |
+| API calls succeed | Open the Network tab, navigate to a page that fetches data, and confirm the API requests return 200 responses with the expected payloads. |
+| Client-side routing works | Navigate to an internal page (e.g. `/products`), then reload the tab. The page should load correctly, not return a 404. |
+| Assets load correctly | Open the Network tab and check that all JavaScript, CSS, and image resources return 200, not 404. |

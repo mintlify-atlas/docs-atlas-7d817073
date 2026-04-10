@@ -1,0 +1,185 @@
+---
+title: "Build and deploy Proyecto DAW Frontend"
+description: "Step-by-step guide to building Proyecto DAW Frontend for production and deploying to popular hosting platforms including Netlify, Vercel, and GitHub Pages."
+---
+
+When you are ready to ship, Vite compiles your React source into a set of optimised static files that any web server or CDN can serve. This page walks you through creating the production build, verifying it locally, and pushing it to three popular hosting platforms.
+
+## Create a production build
+
+Run the following command from the project root:
+
+```bash
+npm run build
+```
+
+Vite bundles all your source files, applies tree-shaking, minifies JavaScript and CSS, and writes the output to the `dist/` directory. The build typically takes a few seconds.
+
+### What the output looks like
+
+After the build completes, the `dist/` directory contains everything needed to serve the application:
+
+```text
+dist/
+├── index.html
+└── assets/
+    ├── index-Bx3kR2aT.js
+    └── index-C9mPqZ1s.css
+```
+
+- **`index.html`** — the application shell. Every URL in the app resolves to this file, which then boots the React SPA.
+- **`assets/`** — hashed JavaScript and CSS bundles, plus any static assets (images, fonts) imported in your code. The content hashes in the filenames enable long-lived browser caching.
+
+<Note>
+  Never edit the `dist/` directory by hand. It is regenerated from scratch on every build, so any manual changes will be lost.
+</Note>
+
+## Preview the build locally
+
+Before deploying, verify the production build works as expected on your machine:
+
+```bash
+npm run preview
+```
+
+Vite starts a local static file server at `http://localhost:4173` serving the contents of `dist/`. This is the closest you can get to the real production environment without an internet connection — it runs without hot module replacement or development-only code.
+
+<Tip>
+  Test all your routes, including deep links like `/products/123`, while running `npm run preview`. Problems that only appear in production (missing environment variables, incorrect base paths) are much easier to catch here.
+</Tip>
+
+## Deploy to a hosting platform
+
+<Tabs>
+  <Tab title="Netlify">
+    Netlify is the quickest way to get the app live. You can either drag and drop the `dist/` folder in the Netlify dashboard or use the CLI.
+
+    **Option 1 — drag and drop:**
+
+    1. Log in to [app.netlify.com](https://app.netlify.com).
+    2. Open the **Sites** tab and drag your local `dist/` folder onto the drop zone.
+    3. Netlify assigns a random subdomain and the site is live immediately.
+
+    **Option 2 — CLI:**
+
+    <Steps>
+      <Step title="Install the Netlify CLI">
+        ```bash
+        npm install -g netlify-cli
+        ```
+      </Step>
+      <Step title="Log in">
+        ```bash
+        netlify login
+        ```
+      </Step>
+      <Step title="Deploy to production">
+        ```bash
+        netlify deploy --prod --dir dist
+        ```
+      </Step>
+    </Steps>
+
+    **SPA routing — `_redirects` file**
+
+    Because Proyecto DAW Frontend uses client-side routing, the server must return `index.html` for every URL instead of a 404. Add a `_redirects` file to your `public/` directory so Netlify includes it in the build output:
+
+    ```bash public/_redirects
+    /* /index.html 200
+    ```
+
+    This rule tells Netlify to respond with `index.html` (HTTP 200) for any path that does not match a real file, which lets React Router handle the navigation.
+  </Tab>
+
+  <Tab title="Vercel">
+    Vercel detects Vite projects automatically and configures the build settings for you.
+
+    **Option 1 — CLI:**
+
+    <Steps>
+      <Step title="Install the Vercel CLI">
+        ```bash
+        npm install -g vercel
+        ```
+      </Step>
+      <Step title="Log in">
+        ```bash
+        vercel login
+        ```
+      </Step>
+      <Step title="Deploy to production">
+        Run this from the project root. Vercel runs `npm run build` on its servers and deploys the output.
+
+        ```bash
+        vercel --prod
+        ```
+      </Step>
+    </Steps>
+
+    **Option 2 — GitHub integration:**
+
+    1. Push your repository to GitHub.
+    2. Log in to [vercel.com](https://vercel.com) and click **Add New Project**.
+    3. Import your GitHub repository. Vercel detects the Vite framework and sets `npm run build` as the build command and `dist` as the output directory.
+    4. Click **Deploy**. Every push to `main` triggers an automatic redeploy.
+
+    **SPA routing — `vercel.json`**
+
+    Add a `vercel.json` file in the project root to rewrite all routes to `index.html`:
+
+    ```json vercel.json
+    {
+      "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }]
+    }
+    ```
+  </Tab>
+
+  <Tab title="GitHub Pages">
+    GitHub Pages serves static files directly from a branch in your repository. Because the app is deployed at a subpath (e.g., `https://yourusername.github.io/Proyecto_DAW_CFGS_Frontend/`), you must configure Vite's `base` option so asset URLs resolve correctly.
+
+    <Steps>
+      <Step title="Configure the base path in vite.config.js">
+        Open `vite.config.js` and set `base` to match your repository name:
+
+        ```js vite.config.js
+        // vite.config.js
+        export default {
+          base: '/Proyecto_DAW_CFGS_Frontend/',
+        }
+        ```
+      </Step>
+      <Step title="Install the gh-pages package">
+        ```bash
+        npm install --save-dev gh-pages
+        ```
+      </Step>
+      <Step title="Add a deploy script to package.json">
+        ```json package.json
+        {
+          "scripts": {
+            "deploy": "npm run build && npx gh-pages -d dist"
+          }
+        }
+        ```
+      </Step>
+      <Step title="Deploy">
+        ```bash
+        npm run deploy
+        ```
+
+        The `gh-pages` package pushes the contents of `dist/` to a `gh-pages` branch in your repository. GitHub Pages serves that branch automatically at `https://<yourusername>.github.io/Proyecto_DAW_CFGS_Frontend/`.
+      </Step>
+      <Step title="Enable Pages in the repository settings">
+        In your GitHub repository, go to **Settings → Pages** and confirm the source is set to the `gh-pages` branch and the `/ (root)` folder.
+      </Step>
+    </Steps>
+
+    **SPA routing on GitHub Pages**
+
+    GitHub Pages does not support server-side rewrites. The standard workaround is to add a custom `404.html` that copies the URL into session storage and redirects to `index.html`, which then restores the correct route on load. You can find the full script at [rafgraph/spa-github-pages](https://github.com/rafgraph/spa-github-pages).
+
+    <Note>
+      If you rename the repository, update the `base` value in `vite.config.js` and redeploy. A mismatch between the base path and the actual URL causes the app to load with broken assets.
+    </Note>
+  </Tab>
+</Tabs>

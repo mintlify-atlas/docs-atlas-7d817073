@@ -1,0 +1,62 @@
+---
+title: "Proyecto DAW Frontend: Project Overview and Goals"
+description: "Overview of Proyecto DAW Frontend — its purpose, technology stack, and what you will build as part of the DAW CFGS web development program."
+---
+
+Proyecto DAW Frontend is a full-featured single-page web application developed as the capstone project for the DAW CFGS program — *Desarrollo de Aplicaciones Web*, Spain's Higher Vocational Training qualification in web development. The application demonstrates professional-grade frontend engineering: a component-based UI that communicates with a REST API backend, handles client-side routing, and delivers a responsive experience across devices.
+
+## Educational context
+
+The DAW CFGS program (Ciclo Formativo de Grado Superior) prepares students for professional work in web development by covering both frontend and backend disciplines. This project fulfils the frontend module requirements by applying the technologies, patterns, and workflows used in the industry today.
+
+By completing this project, you will practise:
+
+- Organising a JavaScript application into reusable, testable components
+- Consuming a RESTful API and managing asynchronous data flows
+- Implementing client-side navigation without full page reloads
+- Writing maintainable CSS with a utility-first or component-scoped approach
+- Configuring a modern build toolchain (Vite) for development and production
+
+## Technology stack
+
+The application is built on a modern JavaScript framework with a clear separation of concerns between UI components, data access, and routing.
+
+| Layer | Technology |
+|---|---|
+| Framework | React 18 (or Vue 3) |
+| Build tool | Vite |
+| Routing | React Router v6 (or Vue Router 4) |
+| HTTP client | Axios |
+| Styling | CSS Modules / Tailwind CSS |
+| Package manager | npm or yarn |
+| Language | JavaScript (ES2022+) |
+| Runtime | Node.js 18+ |
+
+## Key features
+
+The project implements the following capabilities:
+
+- **SPA architecture** — the browser loads a single HTML document; subsequent navigation is handled client-side, eliminating full-page reloads.
+- **REST API integration** — all data is fetched from and submitted to a backend REST API, with proper loading states, error handling, and response parsing.
+- **Component-based UI** — the interface is composed of small, focused components that can be developed, tested, and reused independently.
+- **Responsive design** — layouts adapt to mobile, tablet, and desktop viewports using flexible CSS techniques.
+- **Environment-aware configuration** — API endpoints and other settings are controlled through environment variables so the same codebase runs in development and production without code changes.
+
+## Explore the documentation
+
+Use the cards below to navigate to the sections most relevant to where you are in the project.
+
+<CardGroup cols={2}>
+  <Card title="Quickstart" icon="bolt" href="/quickstart">
+    Clone the repo, install dependencies, and run the app locally in under 5 minutes.
+  </Card>
+  <Card title="Installation" icon="wrench" href="/installation">
+    Detailed setup guide covering Node.js, environment variables, and API configuration.
+  </Card>
+  <Card title="Project structure" icon="folder-open" href="/structure/overview">
+    Understand how the codebase is organised — folders, files, and architectural decisions.
+  </Card>
+  <Card title="Development environment" icon="laptop-code" href="/development/environment">
+    Configure your editor, linter, and local toolchain for a productive development workflow.
+  </Card>
+</CardGroup>
